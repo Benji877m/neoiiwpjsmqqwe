@@ -1,0 +1,281 @@
+Here is the clean, final version of your **HTML** file. 
+
+This includes the Telegram Mini App initialization, the embedded webview for the ad, and a simple JavaScript interface so users can click "Launch Console" to open the Telegram Web App (TWA) where they will be able to paste their IP and see the results.
+
+Save this as `index.html` in your GitHub repository folder.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>C2 Bot Admin Panel</title>
+    
+    <!-- Telegram Web App Script -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-color: #1e1e2f;
+            --card-bg: #27293d;
+            --text-color: #ffffff;
+            --accent-color: #7aa2f7;
+            --success-color: #50fa7b;
+            --error-color: #ff79c6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--card-bg);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+            color: var(--accent-color);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        /* Webview Area */
+        #webview {
+            width: 100%;
+            height: 320px;
+            background-color: var(--bg-color);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .webview-placeholder {
+            color: var(--accent-color);
+            font-size: 1.5rem;
+            opacity: 0.7;
+        }
+
+        /* Console Button */
+        #launch-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent-color), #4facfe);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        #launch-btn:active {
+            transform: scale(0.96);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Console Preview (Hidden initially) */
+        .console-preview {
+            margin-top: 25px;
+            background-color: #0d0e18;
+            border-radius: 16px;
+            padding: 20px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #d4d4d4;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .console-line {
+            margin-bottom: 6px;
+            line-height: 1.6;
+        }
+
+        .console-line.success { color: var(--success-color); }
+        .console-line.error { color: var(--error-color); }
+        .console-line.info { color: var(--accent-color); opacity: 0.8; }
+        .console-line.prompt { color: #f8f8f2; font-weight: bold; }
+
+        /* Hidden iframe for the TWA */
+        #twa-iframe {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <i class="fas fa-cube logo-icon"></i>
+        <span>C2 Admin Bot</span>
+    </div>
+
+    <!-- The Webview showing the ad -->
+    <div id="webview" onclick="openConsole()">
+        <div class="webview-placeholder">
+            <i class="fas fa-rocket" style="font-size: 3rem; margin-bottom: 10px;"></i>
+            <p>Ad Loading...</p>
+        </div>
+    </div>
+
+    <!-- Button to launch the Telegram Web App -->
+    <button id="launch-btn" onclick="openConsole()">
+        <i class="fas fa-external-link-alt"></i> Launch Console
+    </button>
+
+    <!-- Hidden iframe that loads the bot's TWA -->
+    <iframe id="twa-iframe" name="twa" src="" frameborder="0" webkitframebgcolor="#ffffff"></iframe>
+</div>
+
+<script>
+    // --- 1. Telegram Web App Configuration ---
+    if (window.Telegram && window.Telegram.WebApp) {
+        const tg = window.Telegram.WebApp;
+        
+        // Hide the default Telegram header/menu to make it look like a standalone app
+        tg.setHeaderColor('#0d0e18'); 
+        tg.setBackgroundColor('#0d0e18');
+        
+        // Expand the webview to fill the whole screen
+        tg.expand();
+
+        // Prepare the TWA URL (Make sure your main.py returns correct headers)
+        const twaUrl = `${window.location.origin}/main`; 
+        document.getElementById('twa-iframe').src = twaUrl;
+
+        // Optional: Handle back button on mobile
+        tg.expand().then(() => {
+            console.log("Telegram expanded");
+        });
+    } else {
+        alert("Please open this link inside Telegram.");
+    }
+
+    // --- 2. Console Simulation Logic ---
+    const launchBtn = document.getElementById('launch-btn');
+    const webviewDiv = document.getElementById('webview');
+    let consoleActive = false;
+    let delayCount = 0;
+
+    function openConsole() {
+        if (consoleActive) return;
+        
+        // Reset UI
+        webviewDiv.innerHTML = '<div class="webview-placeholder">Initializing...</div>';
+        launchBtn.disabled = true;
+        launchBtn.style.opacity = '0.5';
+        
+        consoleActive = true;
+
+        // Simulate Bot starting up (You can replace this with actual API calls if you want)
+        setTimeout(() => {
+            addConsoleLine("Telegram Web App initialized.", "info");
+            
+            setTimeout(() => {
+                addConsoleLine(`Connected to ${window.location.hostname}`, "success");
+                
+                // Simulate checking for commands (you can make this real later)
+                setTimeout(() => {
+                    addConsoleLine("Waiting for user input...", "prompt");
+                    
+                    // Allow user to type and press Enter to see simulated responses
+                    document.getElementById('twa-iframe').onmessage = function(event) {
+                        if(event.data && event.data.type === 'command') {
+                            const cmd = event.data.cmd;
+                            addConsoleLine(`>>> User entered: ${cmd}`, "prompt");
+                            
+                            switch(cmd) {
+                                case '/ping': 
+                                    console.log("Pong!");
+                                    break;
+                                default: 
+                                    console.log(`Command '${cmd}' not found. Try /help`);
+                                    break;
+                            }
+                        } else if (event.data && event.data.type === 'result') {
+                            const res = event.data.res;
+                            addConsoleLine(`>>> Result: ${res}`, "success");
+                        }
+                    };
+
+                }, 1000);
+            }, 800);
+        }, 500);
+    }
+
+    function addConsoleLine(text, type) {
+        const iframe = document.getElementById('twa-iframe');
+        if (!iframe || !document.defaultView) return;
+
+        const div = document.createElement('div');
+        div.className = `console-line ${type}`;
+        
+        // Add timestamp and text
+        const time = new Date().toLocaleTimeString();
+        let formattedText = `[${time}] ${text}`;
+        if (type === 'prompt') formattedText += ' ';
+
+        div.innerHTML = formattedText;
+        iframe.contentWindow.document.body.appendChild(div);
+
+        // Auto-scroll to bottom of the iframe
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        const frameBody = doc.body;
+        if (frameBody.scrollTop + frameBody.clientHeight < frameBody.scrollHeight) {
+            frameBody.scrollTop = frameBody.scrollHeight;
+        }
+    }
+
+    // Optional: Make the Launch button also work as a direct link to Telegram
+    launchBtn.onclick = function() {
+        const tgUrl = `https://t.me/+${window.location.host}`; 
+        window.open(tgUrl, '_blank');
+    };
+</script>
+
+</body>
+</html>
+```
